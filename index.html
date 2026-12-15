@@ -8,19 +8,19 @@
 </style>
 </head>
 <body>
-<div id="hud"><div class="panel"><div class="brand">⚡ MICROWAVE SIMULATOR</div><div class="sub">הבית הגדול • אסוף, הקטן, חמם ונסה</div></div><div class="panel right"><b>בתיק: <span id="bag">ריק</span></b><div class="sub">חפצים שנאספו: <span id="count">0</span></div></div></div>
+<div id="hud"><div class="panel"><div class="brand">⚡ MICROWAVE SIMULATOR</div><div class="sub">הבית הגדול • אסוף כמה חפצים, הקטן וחמם יחד</div></div><div class="panel right"><b>בתיק: <span id="bag">ריק</span></b><div class="sub">חפצים שנאספו: <span id="count">0</span></div></div></div>
 <div id="cross"></div><div id="prompt"></div><div id="toast"></div>
-<div id="help">WASD לזוז · עכבר להסתכל · E לאסוף / להכניס · Q קרן הקטנה · F להניח חפץ · ESC לשחרר עכבר</div>
-<div id="menu"><div class="modal"><h1>ברוכים הבאים לבית הניסויים!</h1><p>בית תלת־ממדי עם מטבח, סלון, חדר שינה, חדר משחקים וחדר רחצה. חפשו חפצים בכל הבית, הרימו אותם, הקטינו אותם בקרן המיוחדת והכניסו אותם למיקרוגל כדי לגלות הפתעות.</p><p><b>WASD</b> תנועה · <b>עכבר</b> מבט · <b>E</b> איסוף ושימוש · <b>Q</b> קרן הקטנה · <b>F</b> הנחה</p><button class="btn" id="start">כניסה לבית</button><p class="tiny">משחק דמיוני ומשעשע. התגובות במיקרוגל הן אפקטים מצוירים בלבד.</p></div></div>
+<div id="help">WASD לזוז · עכבר להסתכל · E לאסוף / להכניס את כל התיק · Q להקטין · F להניח חפץ אחד · ESC לשחרר עכבר</div>
+<div id="menu"><div class="modal"><h1>ברוכים הבאים לבית הניסויים!</h1><p>בית תלת־ממדי משודרג עם תאורה וצללים ריאליסטיים יותר, מטבח, סלון, חדר שינה, חדר משחקים וחדר רחצה. אספו כמה חפצים שתרצו, הכניסו את כל התיק למיקרוגל בפעם אחת וגלו מה יקרה!</p><p><b>WASD</b> תנועה · <b>עכבר</b> מבט · <b>E</b> איסוף ושימוש · <b>Q</b> קרן הקטנה · <b>F</b> הנחה</p><button class="btn" id="start">כניסה לבית</button><p class="tiny">משחק דמיוני ומשעשע. התגובות במיקרוגל הן אפקטים מצוירים בלבד.</p></div></div>
 <div id="result" style="display:none"><div class="modal"><h1 id="resultTitle">וואו!</h1><p id="resultText"></p><button class="btn" id="back">חזרה לבית</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc3d0);scene.fog=new THREE.Fog(0x9bc3d0,17,34);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,80);camera.position.set(-4,1.7,-4.5);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.useLegacyLights=false;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe7f4ff,0x66523a,2.1));const sun=new THREE.DirectionalLight(0xffedc7,2.4);sun.position.set(-5,12,-7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-const wallMat=mat(0xe9dfca),trimMat=mat(0x76553b),wood=mat(0x9a6943),floorMats=[mat(0xcab995),mat(0xb9a17e),mat(0xd4c5a8)],white=mat(0xf1f0e8),dark=mat(0x29312d),metal=mat(0x89969a,.35);
+const wallMat=mat(0xe4ded2,.96),trimMat=mat(0x654832,.72),wood=mat(0x805638,.58),floorMats=[mat(0xbca98a,.88),mat(0xa99170,.9),mat(0xc5b99f,.9)],white=mat(0xe9e7df,.42),dark=mat(0x202a2b,.32),metal=mat(0x89969a,.24);
 function box(x,y,z,sx,sy,sz,m,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 function floor(x,z,sx,sz,m){box(x,-.13,z,sx,.25,sz,m,false)}
 floor(0,0,18,14,floorMats[0]);
@@ -30,9 +30,9 @@ function wall(x,z,sx,sz,m=wallMat){box(x,1.5,z,sx,3,sz,m)}
 // Outer shell
 wall(0,-7,18,.3);wall(0,7,18,.3);wall(-9,0,.3,14);wall(9,0,.3,14);
 // interior walls with door openings
-wall(0,-4, .22,6);wall(0,4,.22,6);wall(-4.5,0,9,.22);wall(4.5,0,9,.22);
+wall(0,-6.05,.22,1.9);wall(0,-1.95,.22,1.9);wall(0,1.95,.22,1.9);wall(0,6.05,.22,1.9);wall(-7.25,0,3.5,.22);wall(-1.75,0,3.5,.22);wall(1.75,0,3.5,.22);wall(7.25,0,3.5,.22);
 // bathroom partitions in back-right corner, doorway in its left wall
-wall(6.7,3.5,.2,3.7);wall(7.85,5.1,2.5,.2);wall(7.85,1.4,2.5,.2);
+wall(6.7,2.05,.2,.8);wall(6.7,4.95,.2,1.9);wall(7.85,5.1,2.5,.2);wall(7.85,1.4,2.5,.2);
 function windowFrame(x,z,rot=false){const w=box(x,2.0,z,2.1,1.1,.12,mat(0x9ed8e8,.25));if(rot)w.rotation.y=Math.PI/2;box(x,2,z-.08,2.15,.08,.1,white);box(x,2,z+.08,2.15,.08,.1,white)}
 windowFrame(-4,-6.82);windowFrame(4,-6.82);
 function table(x,z,sx=1.7,sz=1.1){box(x,.85,z,sx,.14,sz,wood);for(const dx of [-.68,.68])for(const dz of [-.4,.4])box(x+dx,.42,z+dz,.12,.85,.12,trimMat)}
@@ -76,18 +76,15 @@ else {main=new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.34),mat(color));}
 main.castShadow=true;main.position.y=.2;group.add(main);if(def[1]==='apple'){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.12,8),trimMat);stem.position.y=.52;group.add(stem)}
 group.position.set(def[2],def[3],def[4]);group.userData={id:i,name:def[0],baseY:def[3]};scene.add(group);items.push(group)}
 itemDefs.forEach(makeItem);
-const inventory=[];let held=null,microwaveItem=null,processing=false,locked=false,started=false;const keys={};let yaw=0,pitch=0;camera.rotation.order='YXZ';
+const inventory=[];let held=null,microwaveItems=[],processing=false,locked=false,started=false;const keys={};let yaw=0,pitch=0;camera.rotation.order='YXZ';
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2100)}
-function updateBag(){document.getElementById('bag').textContent=held?held.userData.name:(inventory.length?inventory.length+' חפצים':'ריק');document.getElementById('count').textContent=inventory.length+(held?1:0)}
+function updateBag(){document.getElementById('bag').textContent=inventory.length?inventory.length+' חפצים':'ריק';document.getElementById('count').textContent=inventory.length}
 function distance(a,b){return a.position.distanceTo(b.position)}
 function nearest(){let best=null,d=2.1;for(const it of items){if(!it.visible||it===held)continue;const n=distance(camera,it);if(n<d){d=n;best=it}}return best}
 function isNearMicrowave(){return camera.position.distanceTo(new THREE.Vector3(-5.8,1.65,-5.35))<2.6}
-function interact(){if(processing)return;if(held){if(isNearMicrowave()&&!microwaveItem){microwaveItem=held;scene.remove(held);held=null;toast('הכנסת חפץ למיקרוגל! לחץ E שוב להפעלה');updateBag();return}toast('יש לך כבר חפץ ביד. לחץ F כדי להניח אותו.');return}
-if(isNearMicrowave()&&microwaveItem){startMicrowave();return}
-const it=nearest();if(it){held=it;it.visible=false;inventory.push(it);toast('אספת '+it.userData.name+'!');updateBag();return}
-if(isNearMicrowave())toast('המיקרוגל ריק. אסוף חפץ והכנס אותו עם E.');else toast('אין חפץ קרוב. חפש בחדרים!')}
-function drop(){if(!held)return;held.visible=true;held.position.copy(camera.position).add(new THREE.Vector3(0,-.5,-1).applyQuaternion(camera.quaternion));held.position.y=Math.max(.25,held.position.y);held=null;updateBag();toast('הנחת את החפץ.')}
-function shrink(){if(!held){toast('קודם צריך להרים חפץ עם E');return}held.scale.multiplyScalar(.72);toast('קרן ההקטנה! החפץ קטן יותר ✨')}
+function interact(){if(processing)return;if(isNearMicrowave()){if(inventory.length){microwaveItems.push(...inventory);inventory.length=0;microwaveItems.forEach(it=>scene.remove(it));toast('הכנסת '+microwaveItems.length+' חפצים למיקרוגל! לחץ E להפעלה');updateBag();return}if(microwaveItems.length){startMicrowave();return}toast('המיקרוגל ריק. אסוף כמה חפצים ואז הכנס אותם יחד!');return}const it=nearest();if(it){it.visible=false;inventory.push(it);toast('אספת '+it.userData.name+'! יש לך '+inventory.length+' חפצים בתיק.');updateBag();return}toast('אין חפץ קרוב. חפש בחדרים!')}
+function drop(){if(!inventory.length){toast('התיק ריק.');return}const it=inventory.pop();it.visible=true;it.position.copy(camera.position).add(new THREE.Vector3(0,-.5,-1).applyQuaternion(camera.quaternion));it.position.y=Math.max(.25,it.position.y);updateBag();toast('הנחת את '+it.userData.name+'.')}
+function shrink(){if(!inventory.length){toast('קודם אסוף חפץ עם E');return}inventory[inventory.length-1].scale.multiplyScalar(.72);toast('קרן ההקטנה! החפץ האחרון בתיק קטן יותר ✨')}
 const reactions=[
 ['ענן גבינה!','המיקרוגל הפך את החפץ לענן גבינה צהוב שמרחף במטבח.'],
 ['יקום זעיר!','נפתח שער קטן והחפץ הפך לכוכב לכת מיניאטורי.'],
@@ -96,7 +93,7 @@ const reactions=[
 ['קפיצת ענק!','החפץ קפץ עד התקרה וחזר כמו כדור קופצני.'],
 ['היעלמות מסתורית!','פוף! החפץ נעלם והשאיר אחריו עשן סגול.']
 ];
-function startMicrowave(){if(!microwaveItem)return;processing=true;toast('המיקרוגל עובד...');const t0=performance.now();const interval=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/2600);document.getElementById('prompt').textContent='מחמם... '+Math.round(p*100)+'%';if(p>=1){clearInterval(interval);processing=false;const r=reactions[Math.floor(Math.random()*reactions.length)];document.getElementById('resultTitle').textContent=r[0];document.getElementById('resultText').textContent=r[1];document.getElementById('result').style.display='flex';scene.remove(microwaveItem);microwaveItem=null;document.getElementById('prompt').style.display='none';updateBag()}} ,50)}
+function startMicrowave(){if(!microwaveItems.length)return;processing=true;const batch=microwaveItems.length;toast('המיקרוגל עובד על '+batch+' חפצים...');const t0=performance.now();const interval=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/(2600+batch*350));document.getElementById('prompt').textContent='מחמם '+batch+' חפצים... '+Math.round(p*100)+'%';if(p>=1){clearInterval(interval);processing=false;const r=reactions[Math.floor(Math.random()*reactions.length)];document.getElementById('resultTitle').textContent=batch+' חפצים: '+r[0];document.getElementById('resultText').textContent='המיקרוגל עיבד '+batch+' חפצים ביחד! '+r[1];document.getElementById('result').style.display='flex';microwaveItems=[];document.getElementById('prompt').style.display='none';updateBag()}} ,50)}
 const blocker=document.getElementById('menu');document.getElementById('start').onclick=()=>{started=true;blocker.style.display='none';renderer.domElement.requestPointerLock()};
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0)});
@@ -104,12 +101,12 @@ document.addEventListener('keydown',e=>{const map={KeyW:'w',ArrowUp:'w',KeyS:'s'
 document.addEventListener('keyup',e=>{const map={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'};keys[map[e.code]||e.key.toLowerCase()]=false});window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.getElementById('back').onclick=()=>{document.getElementById('result').style.display='none';renderer.domElement.requestPointerLock()};
 renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&document.getElementById('result').style.display!=='flex')renderer.domElement.requestPointerLock()});
-const colliders=[[-9,0,.3,14],[9,0,.3,14],[0,-7,18,.3],[0,7,18,.3],[0,-4,.22,6],[0,4,.22,6],[-4.5,0,9,.22],[4.5,0,9,.22],[6.7,3.5,.2,3.7],[7.85,5.1,2.5,.2],[7.85,1.4,2.5,.2]];
+const colliders=[[-9,0,.3,14],[9,0,.3,14],[0,-7,18,.3],[0,7,18,.3],[0,-6.05,.22,1.9],[0,-1.95,.22,1.9],[0,1.95,.22,1.9],[0,6.05,.22,1.9],[-7.25,0,3.5,.22],[-1.75,0,3.5,.22],[1.75,0,3.5,.22],[7.25,0,3.5,.22],[6.7,2.05,.2,.8],[6.7,4.95,.2,1.9],[7.85,5.1,2.5,.2],[7.85,1.4,2.5,.2]];
 function blocked(x,z){for(const [cx,cz,sx,sz] of colliders)if(Math.abs(x-cx)<sx/2+.28&&Math.abs(z-cz)<sz/2+.28)return true;return false}
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(locked&&!processing&&document.getElementById('result').style.display!=='flex'){const speed=4.2*dt;forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));let dx=0,dz=0;if(keys.w){dx+=forward.x;dz+=forward.z}if(keys.s){dx-=forward.x;dz-=forward.z}if(keys.d){dx+=right.x;dz+=right.z}if(keys.a){dx-=right.x;dz-=right.z}const len=Math.hypot(dx,dz)||1;dx=dx/len*speed;dz=dz/len*speed;const nx=camera.position.x+dx,nz=camera.position.z+dz;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.position.y=1.7}
 const t=performance.now()*.001;for(const it of items)if(it.visible)it.position.y=it.userData.baseY+Math.sin(t*2+it.userData.id)*.07;
 if(held){const p=new THREE.Vector3(0,-.32,-.85).applyQuaternion(camera.quaternion).add(camera.position);held.position.lerp(p,.22);held.rotation.y+=dt*.7}
-let prompt='';const close=nearest();if(held)prompt=isNearMicrowave()?'E – להכניס למיקרוגל · Q – להקטין · F – להניח':'Q – להקטין חפץ · F – להניח';else if(isNearMicrowave()&&microwaveItem)prompt='E – להפעיל את המיקרוגל';else if(close)prompt='E – לאסוף '+close.userData.name+' · Q – קרן הקטנה';else if(isNearMicrowave())prompt='המיקרוגל במטבח – E לשימוש';document.getElementById('prompt').textContent=prompt;document.getElementById('prompt').style.display=prompt?'block':'none';
+let prompt='';const close=nearest();if(inventory.length)prompt=isNearMicrowave()?'E – להכניס את כל '+inventory.length+' החפצים למיקרוגל · F – להניח אחד · Q – להקטין אחרון':'בתיק '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין אחרון';else if(isNearMicrowave()&&microwaveItems.length)prompt='E – להפעיל את המיקרוגל עם '+microwaveItems.length+' חפצים';else if(close)prompt='E – לאסוף '+close.userData.name+' · אפשר לאסוף כמה דברים';else if(isNearMicrowave())prompt='המיקרוגל במטבח – E לשימוש';document.getElementById('prompt').textContent=prompt;document.getElementById('prompt').style.display=prompt?'block':'none';
 renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
