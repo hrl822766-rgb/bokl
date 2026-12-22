@@ -42,7 +42,22 @@ function table(x,z,sx=1.7,sz=1.1){box(x,.85,z,sx,.14,sz,wood);for(const dx of [-
 box(-7,1,-5.8,3,.5,.6,white);box(-7,1.35,-5.8,3,.2,.65,metal);
 box(-8,1.15,-2.2,1.3,2.3,1.2,white);box(-8,1.2,-1.58,1.15,1.9,.05,metal);
 box(-5.8,1.1,-5.8,1.2,2.2,.7,white);box(-5.8,2.25,-5.8,1.25,.12,.75,trimMat);
-const microwave=box(-5.8,1.65,-5.35,1.05,.85,.65,dark);box(-5.8,1.65,-5.005,.78,.55,.035,mat(0x243c42,.18));box(-5.8,1.65,-4.965,.67,.43,.018,mat(0x111b1e,.12));box(-5.36,1.65,-4.98,.08,.35,.05,metal);
+const microwave=box(-5.8,1.65,-5.35,1.05,.85,.65,dark);
+// חלל פנימי ודלת מיקרוגל עם ציר אמיתי
+box(-5.8,1.65,-5.005,.78,.55,.025,mat(0x10191b,.25));
+box(-5.8,1.65,-5.02,.68,.43,.012,mat(0x263b3b,.3));
+const microwaveDoor=new THREE.Group();
+microwaveDoor.position.set(-6.19,1.65,-4.975);
+scene.add(microwaveDoor);
+const doorPanel=box(0,0,0,.82,.62,.075,metal);
+doorPanel.position.set(.41,0,0);
+const doorGlass=box(0,0,0,.66,.43,.018,mat(0x243c42,.18));
+doorGlass.position.set(.41,0,.047);
+const doorInner=box(0,0,0,.59,.36,.012,mat(0x111b1e,.12));
+doorInner.position.set(.41,0,.059);
+const doorHandle=box(0,0,0,.055,.3,.055,white);
+doorHandle.position.set(.74,0,.09);
+let microwaveDoorOpen=false,doorTarget=0;
 for(let i=0;i<4;i++)box(-6.18+i*.25,1.35,-4.98,.1,.06,.04,metal);
 for(let i=0;i<4;i++)box(-5.5+i*.38,1.38,-5.8,.25,.05,.25,dark);
 box(-7,2.5,-6.8,3,.5,.18,white);
@@ -96,7 +111,7 @@ function updateBag(){document.getElementById('bag').textContent=inventory.length
 function distance(a,b){return a.position.distanceTo(b.position)}
 function nearest(){let best=null,d=2.1;for(const it of items){if(!it.visible||it===held)continue;const n=distance(camera,it);if(n<d){d=n;best=it}}return best}
 function isNearMicrowave(){return camera.position.distanceTo(new THREE.Vector3(-5.8,1.65,-5.35))<2.6}
-function interact(){if(processing)return;if(isNearMicrowave()){if(inventory.length){microwaveItems.push(...inventory);inventory.length=0;microwaveItems.forEach(it=>scene.remove(it));toast('הכנסת '+microwaveItems.length+' חפצים למיקרוגל! לחץ E להפעלה');updateBag();return}if(microwaveItems.length){startMicrowave();return}toast('המיקרוגל ריק. אסוף כמה חפצים ואז הכנס אותם יחד!');return}const it=nearest();if(it){it.visible=false;inventory.push(it);toast('אספת '+it.userData.name+'! יש לך '+inventory.length+' חפצים בתיק.');updateBag();return}toast('אין חפץ קרוב. חפש בחדרים!')}
+function interact(){if(processing)return;if(isNearMicrowave()){if(!microwaveDoorOpen){microwaveDoorOpen=true;doorTarget=-1.35;toast('פתחת את דלת המיקרוגל!');return}if(inventory.length){microwaveItems.push(...inventory);inventory.length=0;microwaveItems.forEach(it=>scene.remove(it));toast('הכנסת '+microwaveItems.length+' חפצים למיקרוגל! לחץ E לסגור ולהפעיל');updateBag();return}if(microwaveItems.length){microwaveDoorOpen=false;doorTarget=0;startMicrowave();return}microwaveDoorOpen=false;doorTarget=0;toast('סגרת את דלת המיקרוגל.');return}const it=nearest();if(it){it.visible=false;inventory.push(it);toast('אספת '+it.userData.name+'! יש לך '+inventory.length+' חפצים בתיק.');updateBag();return}toast('אין חפץ קרוב. חפש בחדרים!')}
 function drop(){if(!inventory.length){toast('התיק ריק.');return}const it=inventory.pop();it.visible=true;it.position.copy(camera.position).add(new THREE.Vector3(0,-.5,-1).applyQuaternion(camera.quaternion));it.position.y=Math.max(.25,it.position.y);updateBag();toast('הנחת את '+it.userData.name+'.')}
 function shrink(){if(!inventory.length){toast('קודם אסוף חפץ עם E');return}inventory[inventory.length-1].scale.multiplyScalar(.72);toast('קרן ההקטנה! החפץ האחרון בתיק קטן יותר ✨')}
 const reactions=[
@@ -118,9 +133,10 @@ renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&document.
 const colliders=[[-9,0,.3,14],[9,0,.3,14],[0,-7,18,.3],[0,7,18,.3],[0,-6.05,.22,1.9],[0,-1.95,.22,1.9],[0,1.95,.22,1.9],[0,6.05,.22,1.9],[-7.25,0,3.5,.22],[-1.75,0,3.5,.22],[1.75,0,3.5,.22],[7.25,0,3.5,.22],[6.7,2.05,.2,.8],[6.7,4.95,.2,1.9],[7.85,5.1,2.5,.2],[7.85,1.4,2.5,.2]];
 function blocked(x,z){for(const [cx,cz,sx,sz] of colliders)if(Math.abs(x-cx)<sx/2+.28&&Math.abs(z-cz)<sz/2+.28)return true;return false}
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(locked&&!processing&&document.getElementById('result').style.display!=='flex'){const speed=4.2*dt;forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));let dx=0,dz=0;if(keys.w){dx+=forward.x;dz+=forward.z}if(keys.s){dx-=forward.x;dz-=forward.z}if(keys.d){dx+=right.x;dz+=right.z}if(keys.a){dx-=right.x;dz-=right.z}const len=Math.hypot(dx,dz)||1;dx=dx/len*speed;dz=dz/len*speed;const nx=camera.position.x+dx,nz=camera.position.z+dz;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.position.y=1.7}
-const t=performance.now()*.001; // חפצים שנמצאים בבית נשארים מונחים על המשטחים ולא מרחפים
+const t=performance.now()*.001;microwaveDoor.rotation.y+=(doorTarget-microwaveDoor.rotation.y)*Math.min(1,dt*8); // פתיחה וסגירה חלקה של דלת המיקרוגל
+// חפצים שנמצאים בבית נשארים מונחים על המשטחים ולא מרחפים
 if(held){const p=new THREE.Vector3(0,-.32,-.85).applyQuaternion(camera.quaternion).add(camera.position);held.position.lerp(p,.22);held.rotation.y+=dt*.7}
-let prompt='';const close=nearest();if(inventory.length)prompt=isNearMicrowave()?'E – להכניס את כל '+inventory.length+' החפצים למיקרוגל · F – להניח אחד · Q – להקטין אחרון':'בתיק '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין אחרון';else if(isNearMicrowave()&&microwaveItems.length)prompt='E – להפעיל את המיקרוגל עם '+microwaveItems.length+' חפצים';else if(close)prompt='E – לאסוף '+close.userData.name+' · אפשר לאסוף כמה דברים';else if(isNearMicrowave())prompt='המיקרוגל במטבח – E לשימוש';document.getElementById('prompt').textContent=prompt;document.getElementById('prompt').style.display=prompt?'block':'none';
+let prompt='';const close=nearest();if(isNearMicrowave()){if(!microwaveDoorOpen)prompt='E – לפתוח את דלת המיקרוגל';else if(inventory.length)prompt='E – להכניס '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין';else if(microwaveItems.length)prompt='E – לסגור ולהפעיל את המיקרוגל ('+microwaveItems.length+' חפצים)';else prompt='E – לסגור את דלת המיקרוגל';}else if(inventory.length)prompt='בתיק '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין אחרון';else if(close)prompt='E – לאסוף '+close.userData.name+' · אפשר לאסוף כמה דברים';document.getElementById('prompt').textContent=prompt;document.getElementById('prompt').style.display=prompt?'block':'none';
 renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
