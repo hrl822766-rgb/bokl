@@ -105,7 +105,7 @@ main.castShadow=true;main.position.y=.2;group.add(main);if(def[1]==='apple'){con
 const bounds=new THREE.Box3().setFromObject(group);const bottom=bounds.min.y;group.children.forEach(part=>part.position.y-=bottom);
 group.position.set(def[2],def[3]+.012,def[4]);group.userData={id:i,name:def[0],surfaceY:def[3]};scene.add(group);items.push(group)}
 itemDefs.forEach(makeItem);
-const inventory=[];let held=null,microwaveItems=[],processing=false,locked=false,started=false;const keys={};let yaw=0,pitch=0;camera.rotation.order='YXZ';
+const inventory=[];let held=null,microwaveItems=[],processing=false,locked=false,started=false;const explosionParticles=[];let explosionFlash=null,shakeUntil=0;const keys={};let yaw=0,pitch=0;camera.rotation.order='YXZ';
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2100)}
 function updateBag(){document.getElementById('bag').textContent=inventory.length?inventory.length+' חפצים':'ריק';document.getElementById('count').textContent=inventory.length;for(let i=0;i<6;i++){const slot=document.getElementById('slot'+i),it=inventory[i];slot.classList.toggle('filled',!!it);slot.innerHTML=it?it.userData.name.split(' ')[0]+'<small>'+(i+1)+'</small>':'＋<small>'+(i+1)+'</small>'}}
 function distance(a,b){return a.position.distanceTo(b.position)}
@@ -122,7 +122,49 @@ const reactions=[
 ['קפיצת ענק!','החפץ קפץ עד התקרה וחזר כמו כדור קופצני.'],
 ['היעלמות מסתורית!','פוף! החפץ נעלם והשאיר אחריו עשן סגול.']
 ];
-function startMicrowave(){if(!microwaveItems.length)return;processing=true;const batch=microwaveItems.length;toast('המיקרוגל עובד על '+batch+' חפצים...');const glow=new THREE.PointLight(0x65d9ff,0,4);glow.position.set(-5.8,1.65,-5.1);scene.add(glow);const t0=performance.now();const interval=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/(2600+batch*350));glow.intensity=1.5+Math.sin(performance.now()*.025)*.7;document.getElementById('prompt').textContent='מחמם '+batch+' חפצים... '+Math.round(p*100)+'%';if(p>=1){clearInterval(interval);processing=false;scene.remove(glow);const r=reactions[Math.floor(Math.random()*reactions.length)];document.getElementById('resultTitle').textContent=batch+' חפצים: '+r[0];document.getElementById('resultText').textContent='המיקרוגל עיבד '+batch+' חפצים ביחד! '+r[1];document.getElementById('result').style.display='flex';microwaveItems=[];document.getElementById('prompt').style.display='none';updateBag()}} ,50)}
+function explodeMicrowave(){
+ const center=new THREE.Vector3(-5.8,1.65,-5.25);
+ explosionFlash=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshBasicMaterial({color:0xffd36b,transparent:true,opacity:.9}));
+ explosionFlash.position.copy(center);scene.add(explosionFlash);
+ for(let i=0;i<90;i++){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.055,8,7),new THREE.MeshBasicMaterial({color:[0xffa23a,0xffe18b,0xff6548,0x9bdcff,0xd6c4ff][i%5],transparent:true,opacity:.95}));
+  mesh.position.copy(center);scene.add(mesh);
+  const velocity=new THREE.Vector3(Math.random()*2-1,Math.random()*1.8-.3,Math.random()*2-1).normalize().multiplyScalar(2+Math.random()*4);
+  explosionParticles.push({mesh,velocity,life:1.5,max:1.5});
+ }
+ for(let i=0;i<15;i++){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0x555b60,transparent:true,opacity:.42}));
+  mesh.position.copy(center);scene.add(mesh);
+  explosionParticles.push({mesh,velocity:new THREE.Vector3((Math.random()-.5)*.5,1+Math.random(),(Math.random()-.5)*.5),life:2.4,max:2.4,smoke:true});
+ }
+ shakeUntil=performance.now()+650;innerLamp.intensity=9;toast('💥 בום! המיקרוגל התפוצץ!');
+}
+function updateExplosion(dt){
+ for(let i=explosionParticles.length-1;i>=0;i--){
+  const p=explosionParticles[i];p.life-=dt;p.mesh.position.addScaledVector(p.velocity,dt);p.velocity.y+=p.smoke?0:-4*dt;
+  p.mesh.scale.setScalar(p.smoke?1+(1-p.life/p.max)*2:.5+p.life/p.max);
+  p.mesh.material.opacity=(p.smoke?.42:.95)*Math.max(0,p.life/p.max);
+  if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();explosionParticles.splice(i,1)}
+ }
+ if(explosionFlash){explosionFlash.scale.multiplyScalar(1+dt*8);explosionFlash.material.opacity=Math.max(0,explosionFlash.material.opacity-dt*2);if(explosionFlash.material.opacity<=0){scene.remove(explosionFlash);explosionFlash.geometry.dispose();explosionFlash.material.dispose();explosionFlash=null}}
+ if(performance.now()>shakeUntil)innerLamp.intensity=Math.max(0,innerLamp.intensity-dt*12);
+}
+function startMicrowave(){
+ if(!microwaveItems.length)return;
+ processing=true;const batch=microwaveItems.length;toast('המיקרוגל עובד על '+batch+' חפצים...');
+ const glow=new THREE.PointLight(0x65d9ff,0,4);glow.position.set(-5.8,1.65,-5.1);scene.add(glow);const t0=performance.now();
+ const interval=setInterval(()=>{
+  const p=Math.min(1,(performance.now()-t0)/(2600+batch*350));glow.intensity=1.5+Math.sin(performance.now()*.025)*.7;innerLamp.intensity=2+Math.sin(performance.now()*.035)*1.2;turntable.rotation.y+=.12;
+  document.getElementById('prompt').textContent='מחמם '+batch+' חפצים... '+Math.round(p*100)+'%';
+  if(p>=1){
+   clearInterval(interval);processing=false;scene.remove(glow);innerLamp.intensity=0;
+   const explodes=Math.random()<Math.min(.65,.18+batch*.08);
+   if(explodes){explodeMicrowave();document.getElementById('resultTitle').textContent='💥 בום! המיקרוגל התפוצץ!';document.getElementById('resultText').textContent='יותר מדי חפצים התחממו ביחד! המטבח התמלא בעשן, הבזק ונצנצים. זה פיצוץ מצויר בתוך המשחק בלבד!';}
+   else{const r=reactions[Math.floor(Math.random()*reactions.length)];document.getElementById('resultTitle').textContent=batch+' חפצים: '+r[0];document.getElementById('resultText').textContent='המיקרוגל עיבד '+batch+' חפצים ביחד! '+r[1];}
+   document.getElementById('result').style.display='flex';microwaveItems=[];document.getElementById('prompt').style.display='none';updateBag();
+  }
+ },50);
+}
 const blocker=document.getElementById('menu');document.getElementById('start').onclick=()=>{started=true;blocker.style.display='none';renderer.domElement.requestPointerLock()};
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0)});
@@ -133,7 +175,7 @@ renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&document.
 const colliders=[[-9,0,.3,14],[9,0,.3,14],[0,-7,18,.3],[0,7,18,.3],[0,-6.05,.22,1.9],[0,-1.95,.22,1.9],[0,1.95,.22,1.9],[0,6.05,.22,1.9],[-7.25,0,3.5,.22],[-1.75,0,3.5,.22],[1.75,0,3.5,.22],[7.25,0,3.5,.22],[6.7,2.05,.2,.8],[6.7,4.95,.2,1.9],[7.85,5.1,2.5,.2],[7.85,1.4,2.5,.2]];
 function blocked(x,z){for(const [cx,cz,sx,sz] of colliders)if(Math.abs(x-cx)<sx/2+.28&&Math.abs(z-cz)<sz/2+.28)return true;return false}
 const clock=new THREE.Clock();const forward=new THREE.Vector3(),right=new THREE.Vector3();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(locked&&!processing&&document.getElementById('result').style.display!=='flex'){const speed=4.2*dt;forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));let dx=0,dz=0;if(keys.w){dx+=forward.x;dz+=forward.z}if(keys.s){dx-=forward.x;dz-=forward.z}if(keys.d){dx+=right.x;dz+=right.z}if(keys.a){dx-=right.x;dz-=right.z}const len=Math.hypot(dx,dz)||1;dx=dx/len*speed;dz=dz/len*speed;const nx=camera.position.x+dx,nz=camera.position.z+dz;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.position.y=1.7}
-const t=performance.now()*.001;microwaveDoor.rotation.y+=(doorTarget-microwaveDoor.rotation.y)*Math.min(1,dt*8); // פתיחה וסגירה חלקה של דלת המיקרוגל
+const t=performance.now()*.001;updateExplosion(dt);if(performance.now()<shakeUntil){camera.position.x+= (Math.random()-.5)*.12;camera.position.y=1.7+(Math.random()-.5)*.12}microwaveDoor.rotation.y+=(doorTarget-microwaveDoor.rotation.y)*Math.min(1,dt*8); // פתיחה וסגירה חלקה של דלת המיקרוגל
 // חפצים שנמצאים בבית נשארים מונחים על המשטחים ולא מרחפים
 if(held){const p=new THREE.Vector3(0,-.32,-.85).applyQuaternion(camera.quaternion).add(camera.position);held.position.lerp(p,.22);held.rotation.y+=dt*.7}
 let prompt='';const close=nearest();if(isNearMicrowave()){if(!microwaveDoorOpen)prompt='E – לפתוח את דלת המיקרוגל';else if(inventory.length)prompt='E – להכניס '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין';else if(microwaveItems.length)prompt='E – לסגור ולהפעיל את המיקרוגל ('+microwaveItems.length+' חפצים)';else prompt='E – לסגור את דלת המיקרוגל';}else if(inventory.length)prompt='בתיק '+inventory.length+' חפצים · F – להניח אחד · Q – להקטין אחרון';else if(close)prompt='E – לאסוף '+close.userData.name+' · אפשר לאסוף כמה דברים';document.getElementById('prompt').textContent=prompt;document.getElementById('prompt').style.display=prompt?'block':'none';
