@@ -100,17 +100,98 @@ const itemDefs=[
 ['🦆 ברווז גומי','duck',7.9,1.28,6.2,0xf4d64b],['🧴 שמפו','bottle',8.4,1.25,1.2,0x4b9fc4],['🪥 מברשת שיניים','brush',8.1,1.18,1.2,0x65b6a0]
 ];
 const items=[];
-function makeItem(def,i){const group=new THREE.Group();const color=def[5];let main;
-if(def[1]==='ball'){main=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),mat(color));}
-else if(def[1]==='apple'){main=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),mat(color));main.scale.y=1.1;}
-else if(def[1]==='duck'){main=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),mat(color));const beak=new THREE.Mesh(new THREE.ConeGeometry(.1,.2,12),mat(0xf28d32));beak.rotation.z=-Math.PI/2;beak.position.set(.25,.02,0);group.add(beak);}
-else if(def[1]==='bottle'){main=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.65,16),mat(color));}
-else if(def[1]==='plant'){main=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.4,16),mat(0xb66f46));const leaves=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0x3c9a50));leaves.position.y=.4;group.add(leaves);}
-else {main=new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.34),mat(color));}
-main.castShadow=true;main.position.y=.2;group.add(main);if(def[1]==='apple'){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.12,8),trimMat);stem.position.y=.52;group.add(stem)}
-// מחשבים את תחתית המודל ומניחים אותה בדיוק על גובה השולחן/המיטה/השיש
-const bounds=new THREE.Box3().setFromObject(group);const bottom=bounds.min.y;group.children.forEach(part=>part.position.y-=bottom);
-group.position.set(def[2],def[3]+.012,def[4]);group.userData={id:i,name:def[0],surfaceY:def[3]};scene.add(group);items.push(group)}
+function makeItem(def,i){
+ const group=new THREE.Group(),type=def[1],color=def[5];
+ const standard=(col,rough=.65,metalness=0)=>new THREE.MeshStandardMaterial({color:col,roughness:rough,metalness});
+ const add=(geo,material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
+ const sphere=(x,y,z,sx,sy,sz,material)=>{const m=add(new THREE.SphereGeometry(1,28,20),material,x,y,z);m.scale.set(sx,sy,sz);return m};
+ const cylinder=(x,y,z,rt,rb,h,material,segments=24,rx=0)=>add(new THREE.CylinderGeometry(rt,rb,h,segments),material,x,y,z,rx);
+ const darkRubber=standard(0x202326,.92),highlight=standard(0xf6f0df,.32),steel=standard(0x9ba4a6,.24,.72);
+ if(type==='apple'){
+  const skin=standard(color,.24);skin.clearcoat=.55;skin.clearcoatRoughness=.2;
+  sphere(0,.29,0,.29,.31,.28,skin);sphere(-.1,.48,0,.13,.09,.13,skin);sphere(.1,.48,0,.13,.09,.13,skin);
+  cylinder(0,.62,0,.025,.018,.13,standard(0x59402a),9,-.18);
+  const leaf=add(new THREE.SphereGeometry(1,16,12),standard(0x397a39,.42),.09,.62,0);leaf.scale.set(.13,.035,.065);leaf.rotation.z=-.35;
+  for(let k=0;k<4;k++)sphere((k%2?1:-1)*.17,.3+(k%3)*.07,(k<2?.19:-.19),.012,.018,.008,standard(0xf3b1a0,.3));
+ }else if(type==='cheese'){
+  const cheese=standard(0xf2c84b,.34);add(new THREE.CylinderGeometry(.31,.31,.22,3,1),cheese,0,.12,0,0,Math.PI/2,0);
+  for(const [x,y,z,r] of [[-.12,.2,.1,.045],[.12,.17,-.1,.035],[.02,.1,.18,.03],[-.19,.12,-.05,.025]])sphere(x,y,z,r,r,r,standard(0xd99d26,.5));
+ }else if(type==='teddy'){
+  const fur=standard(0x98603c,.96),muzzle=standard(0xd8b18b,.9),black=standard(0x171513,.25);
+  sphere(0,.42,0,.22,.25,.17,fur);sphere(0,.72,0,.19,.19,.17,fur);
+  sphere(-.14,.87,0,.075,.085,.065,fur);sphere(.14,.87,0,.075,.085,.065,fur);
+  sphere(0,.68,.145,.105,.075,.045,muzzle);sphere(0,.72,.19,.035,.026,.018,black);
+  sphere(-.07,.76,.15,.022,.025,.015,black);sphere(.07,.76,.15,.022,.025,.015,black);
+  for(const [x,z,rz] of [[-.22,0,-.5],[.22,0,.5]]){const arm=sphere(x,.45,z,.09,.19,.09,fur);arm.rotation.z=rz}
+  sphere(-.12,.19,0,.11,.15,.11,fur);sphere(.12,.19,0,.11,.15,.11,fur);
+  const bow=standard(0xb73545,.5);sphere(0,.62,.19,.065,.035,.025,bow);sphere(-.055,.62,.19,.045,.04,.025,bow);sphere(.055,.62,.19,.045,.04,.025,bow);
+ }else if(type==='book'){
+  const cover=standard(color,.48),pages=standard(0xe8dfc9,.88);
+  add(new THREE.BoxGeometry(.48,.075,.36),cover,0,.09,0);
+  add(new THREE.BoxGeometry(.445,.045,.33),pages,0,.105,.005);
+  add(new THREE.BoxGeometry(.018,.078,.36),standard(0x382b20,.6),-.225,.09,0);
+  add(new THREE.BoxGeometry(.018,.078,.36),cover,.225,.09,0);
+  add(new THREE.BoxGeometry(.012,.012,.25),standard(0xd5b76a,.5),0,.132,-.02);
+  add(new THREE.BoxGeometry(.18,.009,.012),standard(0xe8d49a,.4),-.02,.135,.08);
+ }else if(type==='plant'){
+  const ceramic=standard(0xb86f50,.3);cylinder(0,.19,0,.22,.15,.36,ceramic);
+  cylinder(0,.375,0,.225,.225,.035,standard(0x4c3025,.95));
+  for(let k=0;k<9;k++){const a=k*Math.PI*2/9;const leaf=sphere(Math.cos(a)*.12,.55+Math.sin(k*2)*.07,Math.sin(a)*.12,.075,.23,.045,standard(k%2?0x367a3e:0x4b994c,.8));leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.x=Math.sin(a)*.5}
+  cylinder(0,.69,0,.025,.025,.24,standard(0x477a3c),10);
+ }else if(type==='sock'){
+  const fabric=standard(color,.98);const points=[new THREE.Vector3(0,.48,0),new THREE.Vector3(0,.32,0),new THREE.Vector3(.015,.16,.015),new THREE.Vector3(.12,.1,.03),new THREE.Vector3(.23,.1,.03)];
+  const curve=new THREE.CatmullRomCurve3(points);add(new THREE.TubeGeometry(curve,28,.075,12,false),fabric);
+  cylinder(0,.48,0,.078,.078,.12,standard(0xe9e5dc,.95));
+  for(let j=0;j<3;j++)add(new THREE.TorusGeometry(.076,.009,6,20),standard(0xe8e1d7,.95),0,.44-j*.025,0,Math.PI/2);
+ }else if(type==='car'){
+  const paint=standard(color,.22,.25);paint.clearcoat=.9;paint.clearcoatRoughness=.12;
+  add(new THREE.BoxGeometry(.58,.16,.32),paint,0,.19,0);
+  add(new THREE.BoxGeometry(.31,.15,.28),paint,-.035,.33,0,0,0,-.04);
+  add(new THREE.BoxGeometry(.27,.11,.012),standard(0x9fc5d4,.18,.12),-.035,.34,.146);
+  add(new THREE.BoxGeometry(.27,.11,.012),standard(0x9fc5d4,.18,.12),-.035,.34,-.146);
+  for(const x of [-.19,.2])for(const z of [-.17,.17]){cylinder(x,.12,z,.085,.085,.045,darkRubber,20,Math.PI/2);cylinder(x,.12,z*1.08,.039,.039,.048,steel,16,Math.PI/2)}
+  for(const z of [-.17,.17]){add(new THREE.BoxGeometry(.07,.045,.018),highlight,.27,.2,z);add(new THREE.BoxGeometry(.07,.04,.018),standard(0xc83e32,.35),-.29,.2,z)}
+ }else if(type==='ball'){
+  const leather=standard(color,.48);sphere(0,.34,0,.34,.34,.34,leather);
+  const seam=standard(0xe9e8df,.65);
+  const ring=add(new THREE.TorusGeometry(.341,.008,6,64),seam,0,.34,0,Math.PI/2,0,0);
+  const ring2=add(new THREE.TorusGeometry(.341,.008,6,64),seam,0,.34,0,0,0,0);
+  ring2.rotation.y=Math.PI/2;
+  for(let j=0;j<3;j++){const patch=add(new THREE.CircleGeometry(.09,24),seam,0,.34,0);patch.rotation.x=-Math.PI/2;patch.position.y=.34+j*.001;patch.rotation.z=j*2.1}
+ }else if(type==='controller'){
+  const shell=standard(0x30343a,.35,.18),buttons=standard(0x202326,.28),blue=standard(0x4c9bd0,.28),red=standard(0xc64b4b,.28);
+  const body=sphere(0,.16,0,.34,.12,.21,shell);
+  sphere(-.22,.12,.02,.12,.11,.17,shell);sphere(.22,.12,.02,.12,.11,.17,shell);
+  add(new THREE.BoxGeometry(.18,.025,.035),buttons,-.17,.28,0);
+  add(new THREE.BoxGeometry(.035,.025,.18),buttons,-.17,.28,0);
+  for(const [x,z,m] of [[.18,-.06,blue],[.27,.01,red],[.18,.08,standard(0x66b66c,.28)],[.09,.01,standard(0xd6b34b,.28)]])sphere(x,.28,z,.035,.025,.035,m);
+  for(const x of [-.11,.11]){cylinder(x,.29,-.13,.045,.045,.035,darkRubber,16);sphere(x,.33,-.13,.035,.025,.035,steel)}
+ }else if(type==='duck'){
+  const rubber=standard(color,.28);rubber.clearcoat=.7;
+  sphere(0,.26,0,.25,.21,.19,rubber);sphere(.13,.43,0,.16,.17,.15,rubber);
+  const beak=standard(0xf28d32,.32);add(new THREE.ConeGeometry(.075,.18,16),beak,.29,.4,0,0,0,-Math.PI/2);
+  const eye=standard(0x171717,.2);sphere(.19,.48,.13,.018,.024,.014,eye);sphere(.19,.48,-.13,.018,.024,.014,eye);
+  sphere(-.08,.11,0,.11,.045,.13,rubber);
+ }else if(type==='bottle'){
+  const plastic=standard(color,.2);plastic.clearcoat=.8;plastic.clearcoatRoughness=.1;
+  cylinder(0,.31,0,.16,.19,.53,plastic);
+  cylinder(0,.61,0,.085,.085,.11,plastic);
+  cylinder(0,.69,0,.09,.09,.09,standard(0x254a68,.32));
+  cylinder(0,.735,0,.087,.087,.025,standard(0x17354b,.35));
+  add(new THREE.BoxGeometry(.245,.17,.012),standard(0xe8eee9,.35),0,.31,.163);
+  add(new THREE.BoxGeometry(.15,.025,.014),standard(0x4c9b9a,.4),0,.34,.172);
+ }else if(type==='brush'){
+  const handle=standard(color,.3);handle.clearcoat=.5;
+  add(new THREE.CapsuleGeometry(.045,.48,5,12),handle,0,.3,0);
+  add(new THREE.BoxGeometry(.13,.16,.075),standard(0xe5e8e1,.38),0,.62,0);
+  for(let x=-2;x<=2;x++)for(let z=-1;z<=1;z++)cylinder(x*.022,.72,z*.018,.009,.009,.1,standard((x+z)%2?0x5cadd0:0xeeeeeb,.55),7);
+  add(new THREE.BoxGeometry(.05,.025,.012),standard(0xffffff,.35),0,.38,.044);
+ }
+ const bounds=new THREE.Box3().setFromObject(group);const bottom=bounds.min.y;
+ group.children.forEach(part=>part.position.y-=bottom);
+ group.position.set(def[2],def[3]+.012,def[4]);group.userData={id:i,name:def[0],surfaceY:def[3]};
+ scene.add(group);items.push(group);
+}
 itemDefs.forEach(makeItem);
 const inventory=[];let held=null,microwaveItems=[],processing=false,locked=false,started=false;const explosionParticles=[];let explosionFlash=null,shockwave=null,shakeUntil=0,microwaveDestroyed=false;const microwaveDebris=[];const microwaveBase=microwave.position.clone();const keys={};let yaw=0,pitch=0;camera.rotation.order='YXZ';
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2100)}
